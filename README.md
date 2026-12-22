@@ -1,48 +1,69 @@
-# Swiggy CampusBite — Hackathon prototype
+# CampusBite
 
-A mobile-first campus meal ordering prototype for NIT Silchar. It includes four role-specific demo views, meal ordering, subscription controls, restaurant approval, restaurant order acceptance/decline, simulated refunds, and hostel/pickup-point batch grouping.
+CampusBite is a mobile-friendly campus food ordering prototype for NIT Silchar, built for a hackathon. It connects students, restaurant owners, delivery partners and an admin in one place, from placing an order to delivering it to a hostel.
 
-## Quick start (frontend demo)
+## 🔗 Live website
 
-The frontend is fully interactive and stores demo state in browser `localStorage`. You can run it without MongoDB:
+**[Open CampusBite](https://campus-bite-wgtv-2mnll7378-rini-s-projects1.vercel.app/)**
 
-```bash
-cd client
-npm install
-npm run dev
-```
+## How it works
 
-Open the Vite URL (normally `http://localhost:5173`). Choose a demo role from the sign-in screen or use the role selector in the top bar to switch between Student, Restaurant owner, Delivery partner and Admin.
+1. A restaurant owner registers a restaurant.
+2. The admin reviews and approves it.
+3. A student picks a meal, hostel and pickup point, then places an order.
+4. The restaurant accepts or declines the order and prepares it.
+5. A delivery partner picks it up and marks it delivered.
 
-## Run the Express + MongoDB API
+## Features
 
-1. Install MongoDB locally or create a MongoDB Atlas database.
-2. Copy `server/.env.example` to `server/.env` and set `MONGO_URI` and a strong `JWT_SECRET`.
-3. From the project root run:
+### Students
+- Browse approved restaurants and search by name or cuisine.
+- Choose daily, weekly or monthly meal plans, with pause and cancel controls.
+- Order without a subscription through Night mode and Express.
+- Select one of the campus hostels or residences and a pickup point.
+- View order history and order status.
 
-```bash
-npm install
-npm install --prefix server
-npm install --prefix client
-npm run dev
-```
+### Restaurant owners
+- Register a restaurant and see its approval status.
+- Accept or decline incoming orders.
+- Mark orders as preparing or ready.
+- View orders grouped by hostel and pickup point.
 
-API runs on `http://localhost:5000`; frontend runs on `http://localhost:5173`.
+### Delivery partners
+- See active orders grouped into delivery batches.
+- Filter by hostel and pickup point.
+- Dispatch and complete orders one at a time or as a batch.
 
-The API provides JWT authentication, role-guarded restaurant registration/approval, order creation and status updates, and batch grouping. The UI currently runs in local demo mode so the prototype can be presented without database credentials. To connect it to the API for a deployed build, wire the UI actions to the documented `/api` endpoints and add real payment-provider integration separately.
+### Admin
+- Approve or decline restaurant applications.
+- Monitor all orders and campus-wide batches.
+- View a directory of registered restaurants.
 
-## Demo walkthrough (2–3 minutes)
+## Order status
 
-1. Select **Student**. Open Meal plans, choose a meal, hostel and pickup point, then place an order. It appears as pending until the restaurant accepts it.
-2. Switch to **Restaurant owner**. Open Orders and accept, decline, or progress the order. Declining labels the demo payment as refunded.
-3. Switch to **Delivery partner**. Open Delivery batches, filter by hostel/pickup point, dispatch ready meals and mark them delivered.
-4. Switch to **Admin**. Open Restaurant approvals and approve/decline pending registrations; then open campus-wide batches.
-5. Return to Student and show My meals, Night mode and Campus Express.
+`Pending → Accepted → Preparing → Ready → Out → Delivered`
 
-## Important prototype boundaries
+A restaurant can also decline a pending order, which marks a simulated refund as initiated.
 
-- No real payment is collected; refund is a simulated state transition.
-- Demo role switching is intentionally passwordless. Do not use it for production authentication.
-- Batch grouping is a deterministic grouping by hostel and pickup point, not live route optimisation or an actual Swiggy dispatch integration.
-- Seeded vendors, users, orders and campus locations are illustrative demo data.
-- No real Swiggy MCP connection is claimed. Add the official MCP capability only if access and documented tools are provided by the hackathon.
+## Tech stack
+
+- **Frontend:** React and Vite
+- **Backend:** Node.js and Express
+- **Database:** MongoDB with Mongoose
+- **Security:** JWT authentication, bcrypt password hashing and role-based access
+- **Hosting:** Vercel
+
+## Current limitations
+
+- Payments are not enabled, and refunds are simulated.
+- Subscriptions are saved in the browser and do not schedule future orders.
+- Advertised plan discounts are not yet applied to totals.
+- Menu items are added directly in the database, as there is no menu editor yet.
+- There is no route optimisation or Swiggy integration.
+
+## Future improvements
+
+- Menu management for restaurant owners.
+- Online payments and server-side price checks.
+- Automatic scheduling for meal plans.
+- Delivery partner assignment and live order updates.

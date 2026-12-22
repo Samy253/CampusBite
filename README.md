@@ -4,7 +4,7 @@ CampusBite is a mobile-friendly campus food ordering prototype for NIT Silchar, 
 
 ## 🔗 Live website
 
-**[Open CampusBite](https://campus-bite-wgtv-2mnll7378-rini-s-projects1.vercel.app/)**
+**[Open CampusBite](https://campus-bite-wgtv.vercel.app/)**
 
 ## How it works
 

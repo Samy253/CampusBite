@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { loginUser, registerUser } from './api';
 
 import {
     Utensils,
@@ -200,24 +201,24 @@ const initialOrders = [
     }
 ];
 
-const demoUsers = {
-    student: {
-        name: 'Aarav Sharma',
-        email: 'aarav@student.nits.ac.in'
-    },
-    owner: {
-        name: 'Ananya Das',
-        email: 'ananya@campusbite.demo'
-    },
-    delivery: {
-        name: 'Rohit Kumar',
-        email: 'rohit@campusbite.demo'
-    },
-    admin: {
-        name: 'Campus Admin',
-        email: 'admin@campusbite.demo'
-    }
-};
+// const demoUsers = {
+//     student: {
+//         name: 'Aarav Sharma',
+//         email: 'aarav@student.nits.ac.in'
+//     },
+//     owner: {
+//         name: 'Ananya Das',
+//         email: 'ananya@campusbite.demo'
+//     },
+//     delivery: {
+//         name: 'Rohit Kumar',
+//         email: 'rohit@campusbite.demo'
+//     },
+//     admin: {
+//         name: 'Campus Admin',
+//         email: 'admin@campusbite.demo'
+//     }
+// };
 
 const hostels = [
     'Boys Hostel 1',
@@ -252,12 +253,12 @@ const statusStyle = s => ({
 
 
 function App() {
-    const [role, setRole] = useState(
-        () => localStorage.getItem('cb_role') || 'student'
-    );
-
     const [user, setUser] = useState(
         () => JSON.parse(localStorage.getItem('cb_user') || 'null')
+    );
+
+    const [role, setRole] = useState(
+        () => JSON.parse(localStorage.getItem('cb_user') || 'null')?.role || 'student'
     );
 
     const [restaurants, setRestaurants] = useState(
@@ -300,18 +301,24 @@ function App() {
         setTimeout(() => setToast(''), 2600);
     };
 
-    const switchRole = r => {
-        setRole(r);
-        setUser(demoUsers[r]);
-        setPage(r === 'student' ? 'home' : 'dashboard');
+    const handleLogin = loggedInUser => {
+        setUser(loggedInUser);
+        setRole(loggedInUser.role);
+        setPage(loggedInUser.role === 'student' ? 'home' : 'dashboard');
         setMobileOpen(false);
-        notify(`Signed in as ${r === 'owner' ? 'restaurant owner' : r}`);
+        notify(`Signed in as ${loggedInUser.role}`);
     };
 
     const logout = () => {
         setUser(null);
+        setRole('student');
+
         localStorage.removeItem('cb_user');
+        localStorage.removeItem('cb_role');
+        localStorage.removeItem('cb_token');
+
         setPage('home');
+        notify('Logged out successfully');
     };
 
     const approved = restaurants.filter(r => r.status === 'approved');
@@ -441,11 +448,11 @@ function App() {
                         </h1>
                     </div>
 
-                    <RolePicker role={role} onChange={switchRole} />
+                    
                 </div>
 
                 {!user ? (
-                    <Login onLogin={switchRole} />
+                    <Login onLogin={handleLogin} />
                 ) : (
                     <>
                         {role === 'student' && (
@@ -513,97 +520,159 @@ function App() {
 }
 
 
-function RolePicker({ role, onChange }) {
-    return (
-        <div className="flex items-center gap-2">
-            <span className="hidden sm:inline text-xs text-stone-500">
-                View as
-            </span>
 
-            <select
-                value={role}
-                onChange={e => onChange(e.target.value)}
-                className="field !w-auto !py-2 !text-sm !font-bold"
-            >
-                <option value="student">Student</option>
-                <option value="owner">Restaurant owner</option>
-                <option value="delivery">Delivery partner</option>
-                <option value="admin">Admin</option>
-            </select>
-        </div>
-    );
-}
 
 
 function Login({ onLogin }) {
+    const [isRegister, setIsRegister] = useState(false);
+    const [form, setForm] = useState({
+        name: '',
+        email: '',
+        password: '',
+        role: 'student',
+    });
+    const [error, setError] = useState('');
+    const [loading, setLoading] = useState(false);
+
+    const handleChange = (e) => {
+        setForm({
+            ...form,
+            [e.target.name]: e.target.value,
+        });
+    };
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        setError('');
+        setLoading(true);
+
+        try {
+            if (isRegister) {
+                await registerUser(form);
+            }
+
+            const data = await loginUser({
+                email: form.email,
+                password: form.password,
+            });
+
+            localStorage.setItem('cb_token', data.token);
+            localStorage.setItem('cb_user', JSON.stringify(data.user));
+
+            onLogin(data.user);
+        } catch (err) {
+            setError(err.message || 'Something went wrong.');
+        } finally {
+            setLoading(false);
+        }
+    };
+
     return (
-        <div className="max-w-3xl mx-auto">
-            <div className="food-gradient rounded-[28px] p-6 md:p-10 soft-shadow border border-orange-100">
-                <div className="max-w-xl">
-                    <span className="pill bg-orange-100 text-orange-700">
-                        A smarter campus food experience
-                    </span>
-
-                    <h2 className="text-3xl md:text-5xl font-black tracking-tight mt-4 leading-tight">
-                        Good food.<br />
-                        <span className="text-orange-500">
-                            Better campus days.
-                        </span>
-                    </h2>
-
-                    <p className="text-stone-600 mt-4 leading-7">
-                        Affordable daily meals, flexible subscriptions and smarter shared deliveries — built around student life at NIT Silchar.
+        <div className="min-h-screen bg-orange-50 flex items-center justify-center p-4">
+            <div className="bg-white w-full max-w-md rounded-2xl shadow-xl p-8">
+                <div className="text-center mb-7">
+                    <h1 className="text-3xl font-bold text-orange-600">
+                        CampusBite
+                    </h1>
+                    <p className="text-gray-500 mt-2">
+                        Your campus food companion
                     </p>
+                </div>
 
-                    <div className="flex flex-wrap gap-2 mt-6">
-                        {['Daily meal plans', 'Night cravings', 'Campus Express'].map(t => (
-                            <span
-                                key={t}
-                                className="bg-white/80 border border-orange-100 rounded-full px-3 py-2 text-xs font-semibold"
+                <div className="flex mb-6 bg-gray-100 rounded-xl p-1">
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setIsRegister(false);
+                            setError('');
+                        }}
+                        className={`flex-1 py-2 rounded-lg font-medium ${
+                            !isRegister
+                                ? 'bg-white shadow text-orange-600'
+                                : 'text-gray-500'
+                        }`}
+                    >
+                        Login
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setIsRegister(true);
+                            setError('');
+                        }}
+                        className={`flex-1 py-2 rounded-lg font-medium ${
+                            isRegister
+                                ? 'bg-white shadow text-orange-600'
+                                : 'text-gray-500'
+                        }`}
+                    >
+                        Register
+                    </button>
+                </div>
+
+                <form onSubmit={handleSubmit} className="space-y-4">
+                    {isRegister && (
+                        <>
+                            <input
+                                name="name"
+                                placeholder="Full name"
+                                value={form.name}
+                                onChange={handleChange}
+                                required
+                                className="w-full border rounded-xl p-3"
+                            />
+
+                            <select
+                                name="role"
+                                value={form.role}
+                                onChange={handleChange}
+                                className="w-full border rounded-xl p-3"
                             >
-                                {t}
-                            </span>
-                        ))}
-                    </div>
-                </div>
-            </div>
+                                <option value="student">Student</option>
+                                <option value="owner">Restaurant Owner</option>
+                                <option value="delivery">Delivery Partner</option>
+                            </select>
+                        </>
+                    )}
 
-            <div className="mt-6 bg-white border border-stone-200 rounded-3xl p-5 md:p-7 soft-shadow">
-                <h3 className="font-extrabold text-xl">
-                    Choose a demo account
-                </h3>
+                    <input
+                        type="email"
+                        name="email"
+                        placeholder="Email address"
+                        value={form.email}
+                        onChange={handleChange}
+                        required
+                        className="w-full border rounded-xl p-3"
+                    />
 
-                <p className="text-sm text-stone-500 mt-1">
-                    No password required for this prototype. Select a role to explore its dashboard.
-                </p>
+                    <input
+                        type="password"
+                        name="password"
+                        placeholder="Password"
+                        value={form.password}
+                        onChange={handleChange}
+                        required
+                        minLength={6}
+                        className="w-full border rounded-xl p-3"
+                    />
 
-                <div className="grid sm:grid-cols-2 gap-3 mt-5">
-                    {[
-                        ['student', 'Student', 'Order meals and manage subscriptions', Utensils],
-                        ['owner', 'Restaurant owner', 'Manage your restaurant and incoming orders', Store],
-                        ['delivery', 'Delivery partner', 'View and update delivery batches', Truck],
-                        ['admin', 'Admin', 'Approve restaurants and monitor operations', ShieldCheck]
-                    ].map(([r, t, d, I]) => (
-                        <button
-                            key={r}
-                            onClick={() => onLogin(r)}
-                            className="text-left p-4 rounded-2xl border border-stone-200 hover:border-orange-300 hover:bg-orange-50/50 transition flex gap-3 items-start"
-                        >
-                            <div className="w-10 h-10 rounded-xl bg-orange-100 text-orange-600 grid place-items-center shrink-0">
-                                <I size={20} />
-                            </div>
+                    {error && (
+                        <p className="text-red-600 text-sm">{error}</p>
+                    )}
 
-                            <div>
-                                <div className="font-bold">{t}</div>
-                                <div className="text-xs text-stone-500 mt-1">
-                                    {d}
-                                </div>
-                            </div>
-
-                            <ArrowRight className="ml-auto mt-1 text-stone-400" size={17} />
-                        </button>
-                    ))}
-                </div>
+                    <button
+                        type="submit"
+                        disabled={loading}
+                        className="w-full bg-orange-500 hover:bg-orange-600 text-white font-semibold py-3 rounded-xl disabled:opacity-60"
+                    >
+                        {loading
+                            ? 'Please wait...'
+                            : isRegister
+                            ? 'Create Account'
+                            : 'Login'}
+                    </button>
+                </form>
             </div>
         </div>
     );
